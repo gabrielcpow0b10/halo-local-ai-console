@@ -20,7 +20,7 @@ function expectTrusted(value: string, allowedHosts?: string) {
 
 describe("HTTP boundary host policy", () => {
   it("allows the current Tailscale-style address with a port", () => {
-    expectTrusted("100.82.37.23:3000");
+    expectTrusted("100.64.0.10:3000");
   });
 
   it.each(["100.64.0.0", "100.127.255.255"])("allows CGNAT boundary %s", (host) => {
@@ -80,15 +80,15 @@ describe("HTTP boundary host policy", () => {
 });
 
 describe("HTTP boundary Origin policy", () => {
-  const trustedHost = parseRequestHost("100.82.37.23:3000")!;
+  const trustedHost = parseRequestHost("100.64.0.10:3000")!;
 
   it("accepts a matching same-origin URL", () => {
-    expect(isOriginAllowed("http://100.82.37.23:3000", trustedHost, "http:")).toBe(true);
+    expect(isOriginAllowed("http://100.64.0.10:3000", trustedHost, "http:")).toBe(true);
   });
 
   it.each([
-    ["http:", "https://100.82.37.23:3000"],
-    ["https:", "http://100.82.37.23:3000"],
+    ["http:", "https://100.64.0.10:3000"],
+    ["https:", "http://100.64.0.10:3000"],
   ])("rejects %s requests with a different Origin scheme %s", (requestProtocol, origin) => {
     expect(isOriginAllowed(origin, trustedHost, requestProtocol)).toBe(false);
     expect(
@@ -96,7 +96,7 @@ describe("HTTP boundary Origin policy", () => {
         method: "POST",
         requestProtocol,
         pathname: "/api/router",
-        host: "100.82.37.23:3000",
+        host: "100.64.0.10:3000",
         origin,
         contentType: "application/json",
       })
@@ -106,16 +106,16 @@ describe("HTTP boundary Origin policy", () => {
   it.each(["", "ftp:", "HTTP:", "HTTPS:"])(
     "rejects present Origin with invalid request protocol %j",
     (requestProtocol) => {
-      expect(isOriginAllowed("http://100.82.37.23:3000", trustedHost, requestProtocol)).toBe(false);
+      expect(isOriginAllowed("http://100.64.0.10:3000", trustedHost, requestProtocol)).toBe(false);
     }
   );
 
   it.each([
-    ["http:", "100.82.37.23", "http://100.82.37.23:80", true],
-    ["https:", "100.82.37.23", "https://100.82.37.23:443", true],
-    ["https:", "100.82.37.23:3000", "https://100.82.37.23:3000", true],
-    ["http:", "100.82.37.23:3000", "http://100.82.37.23:3001", false],
-    ["https:", "100.82.37.23", "http://100.82.37.23", false],
+    ["http:", "100.64.0.10", "http://100.64.0.10:80", true],
+    ["https:", "100.64.0.10", "https://100.64.0.10:443", true],
+    ["https:", "100.64.0.10:3000", "https://100.64.0.10:3000", true],
+    ["http:", "100.64.0.10:3000", "http://100.64.0.10:3001", false],
+    ["https:", "100.64.0.10", "http://100.64.0.10", false],
   ])("checks scheme and effective port for %s Host %s Origin %s", (protocol, host, origin, allowed) => {
     expect(isOriginAllowed(origin, parseRequestHost(host)!, protocol)).toBe(allowed);
   });
